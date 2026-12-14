@@ -143,15 +143,17 @@ answers.
 | `--show-subjects` | with `--dry-run`: list every subject with its line, node kind and captures |
 | `--format <fmt>` / `--json` / `--sarif` | `pretty`, `json`, `github`, `sarif`; `--json` is `--format json`. SARIF supports file-based check/review, scan, report and compatible replay results |
 | `--concurrency <n>` / `--batch-size <n>` | default 32 and 256; the client also paces its input tokens against the server's rate limit, see `JEV_LINT_TOKENS_PER_SECOND` |
-| `--model <id>` | Jev model (default: `jev-1.14.0`), offered through OpenRouter when `OPENROUTER_API_KEY` is set, or `openrouter:<id>` for a specific OpenRouter decision model; see [model selection](model-comparison-2026-11.md#selecting-a-model) |
+| `--model <id>` | Jev model (default: `jev-1.14.0`), offered through OpenRouter when `OPENROUTER_API_KEY` is set, `openrouter:<id>` for a specific OpenRouter decision model, or `copilot:<id>` for a [GitHub Copilot decision model](../README.md#github-copilot-decision-models); see [model selection](model-comparison-2026-11.md#selecting-a-model) |
 | `--quiet` / `--no-color` | |
 
 | `--config <path>` | config file (default: the nearest `.jev-lint.yaml`, searching upwards — any spelling of it is recognised: with or without the dot, with or without the hyphen, `.yaml` or `.yml`; two spellings in one directory are an error, exit 2, since jev-lint will not guess which is in force); `--no-config` ignores it |
 | `--base-url <url>` | the API endpoint, for a proxy or a self-hosted deployment |
 
-Environment: **`TYPESAFE_API_KEY`** (required for anything that asks), with
+Environment: **`TYPESAFE_API_KEY`** (required for anything that asks Jev directly), with
 `TYPESAFEAI_API_KEY` accepted as a fallback; `TYPESAFE_BASE_URL`,
-`JEV_LINT_CACHE`, `JEV_LINT_MODEL`, `JEV_LINT_AST_GREP`; `JEV_LINT_TOKENS_PER_SECOND` and
+`JEV_LINT_CACHE`, `JEV_LINT_MODEL`, `JEV_LINT_AST_GREP`; `JEV_LINT_COPILOT`, the path to the
+GitHub Copilot CLI when it is not on `PATH` (on Windows, a `copilot.exe`);
+`JEV_LINT_TOKENS_PER_SECOND` and
 `JEV_LINT_TOKEN_BURST` (defaults 200000 and 1200000), the client's mirror of
 the server's input-token rate limit, which it paces itself against and
 adjusts on a 429 -- raise them if your key has a higher limit and a large
@@ -1391,6 +1393,7 @@ each Jev backend/model combination. Native `openrouter:<id>` models automaticall
 insert `.openrouter-<hash>` before the selected cache filename's extension.
 That hash includes the fixed native endpoint and requested model, and separates
 them from Jev caches. It does not attest to an immutable provider revision.
+`copilot:<id>` models insert `.copilot-<hash>` in the same way.
 `eval` and `calibrate` bypass the verdict cache regardless of this setting.
 
 ## Judgment ledgers

@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, rmSync, mkdirSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -617,4 +617,21 @@ await testAsync("config: init writes a language-qualified key for every shipped 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("config: the generated hooks run without a key when a Copilot model is selected, and step aside otherwise", () => {
+  const root = mkdtempSync(join(tmpdir(), "jev-lint-hook-")), bin = join(root, "bin");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "npx"), "#!/bin/sh\necho ran\n", { mode: 0o755 });
+  const ran = (hook: string, env: Record<string, string> = {}) =>
+    spawnSync("sh", ["-c", hook], { cwd: root, encoding: "utf8", env: { PATH: `${bin}:/usr/bin:/bin`, ...env } }).stdout.includes("ran");
+  assert.equal(ran(initialHook()), false);
+  assert.equal(ran(initialHook(), { JEV_LINT_MODEL: "jev-latest" }), false);
+  assert.equal(ran(initialHook(), { JEV_LINT_MODEL: "copilot:gpt-6-luna-decisions" }), true);
+  assert.equal(ran(initialHook(), { TYPESAFE_API_KEY: "fixture" }), true);
+  writeFileSync(join(root, ".jev-lint.yaml"), "# model: copilot:x\nmodel: jev-1.14.0\n");
+  assert.equal(ran(initialHook()), false);
+  writeFileSync(join(root, ".jev-lint.yaml"), 'model: "copilot:gpt-6-luna-decisions"\n');
+  assert.equal(ran(initialHook()), true);
+  assert.match(initialPushHook(), /copilot:/);
 });

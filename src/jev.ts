@@ -25,6 +25,8 @@ import type { Question, Spend, SystemOneResponse } from "./types.ts";
 
 export const DEFAULT_BASE_URL = "https://api.typesafe.ai";
 export const DEFAULT_MODEL = "jev-1.14.0";
+/** `copilot:<id>` selects a GitHub Copilot decision model; see `copilot.ts`. */
+export const COPILOT_MODEL_PREFIX = "copilot:";
 
 /**
  * Where the key and the endpoint come from, in order.
@@ -275,6 +277,9 @@ export class Jev implements AskClient {
     this.apiKey = apiKey ?? fromEnv(API_KEY_VARS) ?? "";
     this.baseUrl = (baseUrl ?? fromEnv(BASE_URL_VARS) ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
     this.model = model ?? process.env.JEV_LINT_MODEL ?? DEFAULT_MODEL;
+    // This class posts the state to its endpoint whatever the model is called,
+    // so a Copilot id reaching it would hand the source to another provider.
+    if (this.model.startsWith(COPILOT_MODEL_PREFIX)) throw new JevError(`${this.model} is answered by GitHub Copilot, not by this client; use createModelClient`, { kind: "auth" });
     this.retries = retries;
     this.timeoutMs = timeoutMs;
     /** Called with each request body before it is sent, for leak assertions. */
@@ -386,6 +391,8 @@ export class Jev implements AskClient {
       } catch (err: unknown) {
         clearTimeout(timer);
         this.control.signal.throwIfAborted();
+        // A transport that already knows a retry cannot help says so by kind.
+        if (err instanceof JevError && (err.kind === "auth" || err.kind === "too_big")) throw err;
         last = new JevError(`network: ${String(err).slice(0, 200)}`, { kind: "transient" });
         if (attempt === this.retries) break;
         attempt += 1;

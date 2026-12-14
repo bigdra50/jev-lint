@@ -32,6 +32,7 @@ import YAML from "yaml";
 import { fitCutoffs, labelFor } from "./calibrate.ts";
 import { cutoffFor, languageDirGrammars, loadRules, ruleTextHash, scaleOf } from "./rules.ts";
 import { patchRepo } from "./commits.ts";
+import { formatSpent } from "./cost.ts";
 import { run } from "./run.ts";
 import { DEFAULT_CONCURRENCY, type AskClient } from "./jev.ts";
 import { isGitSubject } from "./types.ts";
@@ -537,7 +538,7 @@ export interface EvalRecord {
   rules: Array<{ id: string; draft: string; at: number }>;
   cutoffs: Record<string, number>;
   passes: EvalAnswer[][];
-  spent: { calls: number; inputTokens: number; usd: number; ms: number };
+  spent: { calls: number; inputTokens: number; usd: number; ms: number; unpriced?: true };
 }
 
 export function readEvalRecord(path: string, suite?: EvalSuite): EvalRecord | null {
@@ -670,9 +671,9 @@ export async function runEval(suite: EvalSuite, opts: RunEvalOptions = {}): Prom
   const passes: EvalAnswer[][] = (r.samples ?? []).map((pass) =>
     pass.map((s) => ({ rule: s.rule, file: s.file, line: s.line, endLine: s.endLine, kind: s.kind, value: s.value, confidence: s.confidence })),
   );
-  const spent = { calls: r.spent.calls, inputTokens: r.spent.inputTokens, usd: r.spent.usd, ms: r.spent.wallMs ?? r.spent.ms };
+  const spent = { calls: r.spent.calls, inputTokens: r.spent.inputTokens, usd: r.spent.usd, ms: r.spent.wallMs ?? r.spent.ms, ...(r.spent.unpriced ? { unpriced: true as const } : {}) };
   const model: string | null = r.servedModel ?? null;
-  opts.log?.(`${suite.name}: ${repeat} pass(es), ${r.stats.subjects} subject(s), ${r.spent.calls} request(s), $${r.spent.usd.toFixed(5)}, ${spent.ms} ms`);
+  opts.log?.(`${suite.name}: ${repeat} pass(es), ${r.stats.subjects} subject(s), ${r.spent.calls} request(s), ${formatSpent(r.spent)}, ${spent.ms} ms`);
   const empty = unanswered(passes);
   if (empty > 0) {
     const asked = passes.reduce((n, pass) => n + pass.length, 0);

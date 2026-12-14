@@ -9,7 +9,7 @@
  */
 import { estimateTokens } from "./batch.ts";
 import { USD_PER_MTOK } from "./jev.ts";
-import type { Batch, Rule } from "./types.ts";
+import type { Batch, Rule, Spend } from "./types.ts";
 
 export interface RuleCost {
   rule: string;
@@ -17,13 +17,22 @@ export interface RuleCost {
   /** Batches the rule has a subject in. */
   requests: number;
   tokens: number;
-  usd: number;
+  /** Null when the provider publishes no price. */
+  usd: number | null;
   /** Of the plan's tokens, 0..1. */
   share: number;
 }
 
+export const priceOf = (tokens: number, inputUsdPerMillion: number | null): number | null =>
+  inputUsdPerMillion === null ? null : (tokens / 1e6) * inputUsdPerMillion;
+
+export const formatUsd = (usd: number | null): string => usd === null ? "price not published" : `$${usd.toFixed(5)}`;
+
+/** What a run cost, for a reader: an unknown price must not read as a free run. */
+export const formatSpent = (spent: Spend): string => formatUsd(spent.unpriced ? null : spent.usd);
+
 /** Every rule's cost, dearest first; a rule with no subject is a row at zero. */
-export function costByRule(batches: Batch[], rules: Rule[], inputUsdPerMillion = USD_PER_MTOK): RuleCost[] {
+export function costByRule(batches: Batch[], rules: Rule[], inputUsdPerMillion: number | null = USD_PER_MTOK): RuleCost[] {
   const rows = new Map<string, RuleCost>(
     rules.map((r) => [r.id, { rule: r.id, subjects: 0, requests: 0, tokens: 0, usd: 0, share: 0 }]),
   );
@@ -52,7 +61,7 @@ export function costByRule(batches: Batch[], rules: Rule[], inputUsdPerMillion =
   }
   for (const r of rows.values()) {
     r.tokens = Math.round(r.tokens);
-    r.usd = (r.tokens / 1e6) * inputUsdPerMillion;
+    r.usd = priceOf(r.tokens, inputUsdPerMillion);
     r.share = total > 0 ? r.tokens / total : 0;
   }
   return [...rows.values()].sort((a, b) => b.tokens - a.tokens || a.rule.localeCompare(b.rule));
@@ -69,7 +78,7 @@ export function formatCostByRule(all: RuleCost[]): string {
   const head = `${"rule".padEnd(width)}  subjects  requests    ~tokens       ~$  share`;
   const lines = rows.map(
     (r) =>
-      `${r.rule.padEnd(width)}  ${String(r.subjects).padStart(8)}  ${String(r.requests).padStart(8)}  ${r.tokens.toLocaleString().padStart(9)}  ${`$${r.usd.toFixed(5)}`.padStart(8)}  ${`${Math.round(r.share * 100)}%`.padStart(5)}`,
+      `${r.rule.padEnd(width)}  ${String(r.subjects).padStart(8)}  ${String(r.requests).padStart(8)}  ${r.tokens.toLocaleString().padStart(9)}  ${(r.usd === null ? "-" : formatUsd(r.usd)).padStart(8)}  ${`${Math.round(r.share * 100)}%`.padStart(5)}`,
   );
   return [head, ...lines].join("\n");
 }

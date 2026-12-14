@@ -552,6 +552,15 @@ export function applyConfig(
 }
 
 /**
+ * The generated hooks' "nothing here can answer" test. A `copilot:` model needs
+ * no key, so it is looked for where a hook run can select one: the environment,
+ * then the config at the repository root, where git runs its hooks.
+ */
+const HOOK_NO_PROVIDER = `if [ -z "$TYPESAFE_API_KEY" ] && [ -z "$TYPESAFEAI_API_KEY" ] && [ -z "$OPENROUTER_API_KEY" ] &&
+  ! printf '%s' "$JEV_LINT_MODEL" | grep -q '^copilot:' &&
+  ! cat ${CONFIG_NAMES.join(" ")} 2>/dev/null | grep -q '^model:.*copilot:'; then`;
+
+/**
  * What goes in git's own hooks directory: nothing but a pointer.
  *
  * The hook itself lives in the repository, at `.jev-lint/hooks/<name>`,
@@ -610,7 +619,7 @@ export function initialHook(): string {
 # the commit only on a rule with \`severity: error\`. Skip it once with
 # \`git commit --no-verify\`. A partially staged file is judged as it is on
 # disk, since the matcher reads files, not the index.
-if [ -z "$TYPESAFE_API_KEY" ] && [ -z "$TYPESAFEAI_API_KEY" ] && [ -z "$OPENROUTER_API_KEY" ]; then
+${HOOK_NO_PROVIDER}
   echo "jev-lint: no API key in the environment, skipping the review" >&2
   exit 0
 fi
@@ -649,7 +658,7 @@ export function initialPushHook(): string {
 # Judges the commits not yet on the upstream -- does each message describe
 # its diff -- prints every finding, and blocks the push only on a rule with
 # \`severity: error\`. Skip it once with \`git push --no-verify\`.
-if [ -z "$TYPESAFE_API_KEY" ] && [ -z "$TYPESAFEAI_API_KEY" ] && [ -z "$OPENROUTER_API_KEY" ]; then
+${HOOK_NO_PROVIDER}
   echo "jev-lint: no API key in the environment, skipping the commit review" >&2
   exit 0
 fi

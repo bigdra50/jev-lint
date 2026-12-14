@@ -6,6 +6,7 @@ import { writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { compareEvals, discoverEvals, draftsChanged, loadSuite, planEval, readEvalRecord, recordedAts, runEval, scoreEval, unanswered } from "../evals.ts";
 import type { CaseScore, EvalDiff, EvalRecord, EvalScore, EvalSuite } from "../evals.ts";
+import { formatUsd, priceOf } from "../cost.ts";
 import type { AskClient } from "../jev.ts";
 import { ruleSources } from "../rules.ts";
 import { createModelClient, modelSpec } from "../model.ts";
@@ -64,8 +65,8 @@ export async function cmdEval(opts: Options, out: Log, log: Log, client: AskClie
       try {
         const plan = await planEval(suite, opts.repeat, opts.languages);
         const price = modelSpec(opts.model).inputUsdPerMillion;
-        if (opts.format === "json") results.push({ suite: suite.name, dir: suite.dir, plan: { ...plan, usd: (plan.tokens / 1e6) * price, repeat: opts.repeat } });
-        else out(`${suite.name}: ${plan.subjects} subject(s), ${plan.requests} request(s) over ${opts.repeat} pass(es), ~${plan.tokens.toLocaleString()} input tokens, ~$${((plan.tokens / 1e6) * price).toFixed(5)}`);
+        if (opts.format === "json") results.push({ suite: suite.name, dir: suite.dir, plan: { ...plan, usd: priceOf(plan.tokens, price), repeat: opts.repeat } });
+        else out(`${suite.name}: ${plan.subjects} subject(s), ${plan.requests} request(s) over ${opts.repeat} pass(es), ~${plan.tokens.toLocaleString()} input tokens, ${price === null ? "" : "~"}${formatUsd(priceOf(plan.tokens, price))}`);
       } catch (err: unknown) {
         log(`${suite.name}: ${String((err as Error)?.message ?? err).slice(0, 240)}`);
         failed += 1;

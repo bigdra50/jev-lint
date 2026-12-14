@@ -129,6 +129,25 @@ Cloudflare Clef と Clef-flash も、リポジトリを checkout して実験的
 `just clef-eval` で比較する。設定、記録済みの結果、同じ fixture で cutoff を
 合わせ直す場合の限界は[評価ガイド](docs/clef-evaluation.md)にある。
 
+## GitHub Copilot の判断モデル
+
+`--model copilot:<id>` を指定すると、[GitHub Copilot CLI](https://github.com/github/copilot-cli) 経由で質問する。
+認証には CLI のサインインを使い、API キーは要らない。
+ID はアカウントで使えるもので、執筆時点では `gpt-6-luna-decisions` と `microsoft-decision-1-1`。
+
+```bash
+copilot login
+npx jev-lint check src --model copilot:microsoft-decision-1-1
+```
+
+プロジェクトで使う場合は、`.jev-lint.yaml` に `model: copilot:microsoft-decision-1-1` と書く。
+CLI が見つかるかどうかは `jev-lint doctor` で確認できる。
+
+- cutoff は Jev に合わせてある。結果を合否判定に使う前に、ラベル付きのコードで `jev-lint calibrate <dir> --labels <labels.json> --model copilot:<id>` を実行し、ルールごとに `threshold:` を設定する
+- GitHub は単価を公表していない。実行結果にはトークン数だけを表示し、`maxUsd` の上限は適用されない
+- モデルが回答を拒否した質問は「判定なし」になる
+- 判定のキャッシュは Jev と分け、モデルごとに 1 つ持つ
+
 ## 使う
 
 | | |

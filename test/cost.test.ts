@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { planBatches } from "../src/batch.ts";
-import { costByRule, formatCostByRule } from "../src/cost.ts";
+import { costByRule, formatCostByRule, formatSpent, formatUsd } from "../src/cost.ts";
 import { scoreRule, noulRule, subjectOf } from "./builders.ts";
 import { test } from "./harness.ts";
 
@@ -29,7 +29,7 @@ test("cost: a dry run prices each rule -- its share of every batch's state, and 
   assert.equal(byId.get("cheap")!.requests, 1, "cheap is in a.ts's batch only");
   assert.equal(byId.get("dear")!.requests, 2, "dear is in both files' batches");
   assert.ok(byId.get("dear")!.tokens > byId.get("cheap")!.tokens * 2, "the long note is paid per question");
-  assert.ok(byId.get("dear")!.usd > 0 && byId.get("dear")!.share > 0.5);
+  assert.ok(byId.get("dear")!.usd! > 0 && byId.get("dear")!.share > 0.5);
   // A loaded rule that matched nothing is a row too, at zero: the reader
   // sees every rule they could drop, not only the ones that cost.
   const idle = noulRule({ id: "idle", language: "Rust" });
@@ -39,4 +39,17 @@ test("cost: a dry run prices each rule -- its share of every batch's state, and 
   assert.match(text, /rule\s+subjects\s+requests\s+~tokens\s+~\$\s+share/);
   assert.match(text, /dear\s+2\s+2\s+[\d,]+\s+\$0\.\d+\s+\d+%/);
   assert.doesNotMatch(text, /idle/, "a rule that will not be asked is not a line");
+});
+
+test("cost: a provider with no published price is never shown as free", () => {
+  const rule = scoreRule({ id: "cheap" });
+  const batches = planBatches([subjectOf({ rule, file: "a.ts", line: 1, text: "fetch(a)" })], { sources: new Map([["a.ts", "fetch(a);\n"]]), symbols: new Map() });
+  const rows = costByRule(batches, [rule], null);
+  assert.ok(rows.every((r) => r.usd === null));
+  assert.ok(rows.some((r) => r.tokens > 0 && r.share > 0), "tokens and shares are still known");
+  assert.doesNotMatch(formatCostByRule(rows), /\$\d/);
+  assert.equal(formatUsd(null), "price not published");
+  assert.equal(formatUsd(0), "$0.00000");
+  assert.equal(formatSpent({ calls: 1, inputTokens: 1, ms: 1, usd: 0, unpriced: true }), "price not published");
+  assert.equal(formatSpent({ calls: 1, inputTokens: 1, ms: 1, usd: 0.5 }), "$0.50000");
 });

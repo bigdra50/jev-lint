@@ -174,6 +174,26 @@ from a repository checkout. `just clef-plan` previews the requests and cost;
 [evaluation guide](docs/clef-evaluation.md) for setup, recorded results and
 the limits of fitting new cutoffs on the same fixtures.
 
+## GitHub Copilot decision models
+
+`--model copilot:<id>` sends the questions through the
+[GitHub Copilot CLI](https://github.com/github/copilot-cli), with its sign-in and
+no API key. The IDs are the ones your account offers: `gpt-6-luna-decisions`
+and `microsoft-decision-1-1` at the time of writing.
+
+```bash
+copilot login
+npx jev-lint check src --model copilot:microsoft-decision-1-1
+```
+
+To select it for a project, set `model: copilot:microsoft-decision-1-1` in
+`.jev-lint.yaml`. `jev-lint doctor` reports whether the CLI was found.
+
+- Cutoffs are fitted to Jev. Before gating on the result, fit them on labelled code with `jev-lint calibrate <dir> --labels <labels.json> --model copilot:<id>` and set `threshold:` per rule
+- GitHub publishes no price for these models, so runs report tokens and no cost, and a `maxUsd` budget does not limit them
+- A question the model refuses has no verdict
+- Verdicts are cached apart from Jev's, one cache per model
+
 ## Using it
 
 | | |

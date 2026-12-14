@@ -26,7 +26,7 @@ function phaseClient(client: AskClient): AskClient {
     get spent() {
       const now = client.spent;
       return { ...now, calls: now.calls - before.calls, inputTokens: now.inputTokens - before.inputTokens,
-        outputTokens: (now.outputTokens ?? 0) - (before.outputTokens ?? 0), usd: now.usd - before.usd, ms: now.ms - before.ms,
+        outputTokens: (now.outputTokens ?? 0) - (before.outputTokens ?? 0), usd: now.usd - before.usd, ms: now.ms - before.ms, ...(now.unpriced ? { unpriced: true as const } : {}),
         retried: (now.retried ?? 0) - (before.retried ?? 0), rateLimited: (now.rateLimited ?? 0) - (before.rateLimited ?? 0), splits: (now.splits ?? 0) - (before.splits ?? 0) };
     },
     askSplitting: (state, questions) => client.askSplitting(state, questions),
@@ -65,7 +65,7 @@ export async function cmdAuto(opts: Options, context: Context, out: Log, log: Lo
       API_KEY_SETUP,
     ].join("\n");
     if (!opts.dryRun && !opts.explainScope && !client && (!spec.keyAvailable || (spec.implicitOpenRouter && !fromEnv(API_KEY_VARS)))) {
-      log(guidance);
+      log(spec.provider === "copilot" ? spec.setup : guidance);
       if (spec.implicitOpenRouter) log("OPENROUTER_API_KEY is set. Choose the free command above, or unset it to use Jev directly.");
       if (opts.format === "json") out(JSON.stringify({ schema: "jev-lint-auto-1", status: "setup-required", freeCommand, introspection: null, check: null }));
       return 3;

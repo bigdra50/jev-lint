@@ -8,6 +8,10 @@ change are in [docs/internal/findings.md](docs/internal/findings.md).
 
 ## Unreleased
 
+- Add GitHub Copilot decision models via `--model copilot:<id>`, asked through the installed GitHub Copilot CLI with its own sign-in. `JEV_LINT_COPILOT` names a CLI that is not on `PATH`. Verdicts get a cache per model.
+- Runs on a provider with no published price say `price not published` instead of a dollar amount, and JSON `spent` carries `unpriced: true`. In a dry run's JSON, `usd` is then `null`.
+- Hooks written by `init --pre-commit` and `init --pre-push` also run without an API key when a `copilot:` model is selected.
+
 ## 0.10.0 — 2026-11-22
 
 ### Breaking: recorded answers move to judgment ledgers

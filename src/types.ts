@@ -810,6 +810,8 @@ export interface Spend {
   tokensPerSecond?: number;
   splits?: number;
   usd: number;
+  /** The provider publishes no price: `usd` is 0 because it is unknown, not because it was free. */
+  unpriced?: true;
 }
 
 export interface RunError {

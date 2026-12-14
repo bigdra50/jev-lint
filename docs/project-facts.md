@@ -43,6 +43,10 @@ Experimental native decision models use `--model openrouter:<id>` and `OPENROUTE
 
 These are explicit experiments, not catalog-wide replacements. Live cost uses provider `usage.cost`; dry runs use estimated input at the listed rate, before native splitting. Native cache filenames include a hash of the endpoint and requested model, separate from legacy Jev cache filenames.
 
+## GitHub Copilot models
+
+`--model copilot:<id>` asks a GitHub Copilot decision model through the installed GitHub Copilot CLI, with the CLI's own sign-in. Requests carry at most 32 questions and at most 16 are in flight at once. No price is published, so runs report tokens without a cost.
+
 ## Initial rule selection
 
 Commandless startup and `auto` confirm once before any automatic API request, defaulting to No. `--yes` / `-y` skips this; noninteractive startup without it exits 2 with no requests. A decline cancels with no requests or record/cache writes. Offline plans do not prompt. Live checks ask for consent when the OpenRouter route is inferred. npm's `npx -y` is a separate approval.

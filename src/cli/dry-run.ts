@@ -3,11 +3,13 @@
  * the plan, its price, the price per rule, the commits or subjects it found,
  * and everything the matcher side of a run can say without a request.
  */
-import { costByRule, formatCostByRule } from "../cost.ts";
+import { costByRule, formatCostByRule, formatUsd, priceOf } from "../cost.ts";
 import { modelSpec } from "../model.ts";
 import { idleLanguages, silentRules } from "../report.ts";
 import type { Rule, RunResult } from "../types.ts";
 import type { Log, Options } from "./args.ts";
+
+const COPILOT_ESTIMATE = "Tokens use the Jev estimator before requests are split at 32 questions. GitHub publishes no price for Copilot decision models.";
 
 export function printDryRun(result: RunResult, rules: Rule[], opts: Options, out: Log, log: Log): number {
   const price = modelSpec(opts.model).inputUsdPerMillion;
@@ -28,8 +30,9 @@ export function printDryRun(result: RunResult, rules: Rule[], opts: Options, out
     );
   }
   if (result.batches.length > 40) out(`  … and ${result.batches.length - 40} more`);
-  out(`~${tokens.toLocaleString()} input tokens, ~$${((tokens / 1e6) * price).toFixed(5)}`);
+  out(`~${tokens.toLocaleString()} input tokens, ${price === null ? "" : "~"}${formatUsd(priceOf(tokens, price))}`);
   if (modelSpec(opts.model).provider === "openrouter") out("Estimate uses the Jev token estimator before provider splitting; repeated state can add input. Live cost comes from usage.cost.");
+  if (modelSpec(opts.model).provider === "copilot") out(COPILOT_ESTIMATE);
   // Per rule, dearest first: which rule to drop, or run alone, is a
   // decision the total cannot inform.
   if (rules.length > 1 && result.batches.length > 0) {
@@ -128,8 +131,9 @@ export function dryRunDocument(result: RunResult, rules: Rule[], opts: Options):
     cached: result.cachedCount ?? 0,
     requests: result.batches.length,
     tokens,
-    usd: (tokens / 1e6) * modelSpec(opts.model).inputUsdPerMillion,
+    usd: priceOf(tokens, modelSpec(opts.model).inputUsdPerMillion),
     ...(modelSpec(opts.model).provider === "openrouter" ? { estimateNote: "Jev token estimator before provider splitting; repeated state can add input. Live cost uses usage.cost." } : {}),
+    ...(modelSpec(opts.model).provider === "copilot" ? { estimateNote: COPILOT_ESTIMATE } : {}),
     retry: result.retry ?? 1,
     batches: result.batches.map((b) => ({
       file: b.file,

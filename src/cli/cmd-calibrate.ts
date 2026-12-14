@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { Cache } from "../cache.ts";
 import { gapReport, stabilityReport, fitCutoffs } from "../calibrate.ts";
+import { formatSpent } from "../cost.ts";
 import type { ChangedRanges } from "../diff.ts";
 import type { AskClient } from "../jev.ts";
 import { printDryRun } from "./dry-run.ts";
@@ -63,7 +64,7 @@ export async function cmdGaps({ rules, paths, diffRanges, opts, cachePath, clien
   out(formatGaps(rows, { color: opts.color }));
   out("");
   out(
-    `${result.stats.subjects} subject(s), ${result.cachedCount} cached, ${result.spent.calls} request(s), $${result.spent.usd.toFixed(5)}`,
+    `${result.stats.subjects} subject(s), ${result.cachedCount} cached, ${result.spent.calls} request(s), ${formatSpent(result.spent)}`,
   );
   return exit;
 }
@@ -97,7 +98,7 @@ export async function cmdCalibrate({ rules, paths, diffRanges, opts, client = nu
     runs.push(r.all);
     last = r;
     log(
-      `pass ${i + 1}/${repeat}: ${r.stats.subjects} subject(s), ${r.stats.reported} reported, ${r.spent.calls} request(s), $${r.spent.usd.toFixed(5)}`,
+      `pass ${i + 1}/${repeat}: ${r.stats.subjects} subject(s), ${r.stats.reported} reported, ${r.spent.calls} request(s), ${formatSpent(r.spent)}`,
     );
   }
 

@@ -13,6 +13,7 @@
  *     silently, so a rule that never fired is reported as its own line rather
  *     than left to be inferred from an absence.
  */
+import { formatSpent } from "./cost.ts";
 import { describe } from "./gate.ts";
 import { renamedRuleHint } from "./ignore.ts";
 import { isGitSubject } from "./types.ts";
@@ -278,7 +279,7 @@ export function formatPretty(
   if (spent?.calls) {
     out.push(
       c.dim(
-        `${spent.calls} request(s), ${spent.inputTokens.toLocaleString()} input tokens, $${spent.usd.toFixed(5)}, ` +
+        `${spent.calls} request(s), ${spent.inputTokens.toLocaleString()} input tokens, ${formatSpent(spent)}, ` +
           (spent.wallMs != null ? `${spent.wallMs} ms (${spent.ms} ms of requests)` : `${spent.ms} ms`) +
           (spent.splits ? `, ${spent.splits} split(s)` : "") +
           (spent.retried ? `, ${spent.retried} retry/retries` : "") +

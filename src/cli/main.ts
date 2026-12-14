@@ -114,7 +114,7 @@ export async function main(argv: string[], deps: Deps = {}): Promise<number> {
   if (command === "doctor") {
     const selected = loadOrDie(opts, log, baseDir, configPath !== null); if (!selected) return 2;
     const spec = modelSpec(opts.model);
-    const report = doctor({ rules: selected.rules, languages: opts.languages, apiKeyAvailable: spec.keyAvailable, apiKeySetup: spec.setup });
+    const report = doctor({ rules: selected.rules, languages: opts.languages, apiKeyAvailable: spec.keyAvailable, apiKeySetup: spec.setup, credential: spec.provider === "copilot" ? "copilot-cli" : "api-key" });
     if (opts.format === "json") out(JSON.stringify(report, null, 2));
     else for (const check of report.checks) out(`${check.id}: ${check.status}${check.remediation ? `; ${check.remediation}` : ""}`);
     return report.status === "complete" ? 0 : 3;

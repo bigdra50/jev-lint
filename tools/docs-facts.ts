@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_MODEL } from "../src/jev.ts";
+import { COPILOT_MAX_IN_FLIGHT, COPILOT_MAX_QUESTIONS } from "../src/copilot.ts";
 import { OPENROUTER_MODELS } from "../src/openrouter.ts";
 import { collectRows } from "./rules-md.ts";
 import { INTROSPECTION_QUESTION } from "../src/introspection.ts";
@@ -43,6 +44,10 @@ Experimental native decision models use \`--model openrouter:<id>\` and \`OPENRO
 ${Object.entries(OPENROUTER_MODELS).map(([id, spec]) => `| \`${id}\` | ${spec.inputUsdPerMillion} | ${spec.intervalMs} |`).join("\n")}
 
 These are explicit experiments, not catalog-wide replacements. Live cost uses provider \`usage.cost\`; dry runs use estimated input at the listed rate, before native splitting. Native cache filenames include a hash of the endpoint and requested model, separate from legacy Jev cache filenames.
+
+## GitHub Copilot models
+
+\`--model copilot:<id>\` asks a GitHub Copilot decision model through the installed GitHub Copilot CLI, with the CLI's own sign-in. Requests carry at most ${COPILOT_MAX_QUESTIONS} questions and at most ${COPILOT_MAX_IN_FLIGHT} are in flight at once. No price is published, so runs report tokens without a cost.
 
 ## Initial rule selection
 

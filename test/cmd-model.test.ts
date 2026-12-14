@@ -237,3 +237,29 @@ await testAsync("cmd-model: ambient OpenRouter alone suggests a free trial witho
     assert.deepEqual(requests, []);
   });
 });
+
+await testAsync("cmd-model: a Copilot dry run counts tokens, admits it has no price, and contacts nobody", async () => {
+  await project(async (requests) => {
+    const args = ["run", "typescript/fn-name-promises", "src", "--no-config", "--cache", "none", "--dry-run", "--model", "copilot:gpt-6-luna-decisions"];
+    const { code, value } = await cli([...args, "--json"]);
+    assert.equal(code, 0); assert.ok(value.tokens > 0); assert.equal(value.usd, null);
+    assert.match(value.estimateNote, /no price/); assert.ok(value.byRule.every((row: { usd: unknown }) => row.usd === null));
+    const text: string[] = [];
+    assert.equal(await main(args, { out: (line) => text.push(line), log: () => {} }), 0);
+    assert.match(text.join("\n"), /price not published/); assert.doesNotMatch(text.join("\n"), /\$\d/);
+    assert.deepEqual(requests, []);
+  });
+});
+
+await testAsync("cmd-model: startup without the Copilot CLI says how to install it, not how to get another provider's key", async () => {
+  const previous = process.env.JEV_LINT_COPILOT;
+  try {
+    process.env.JEV_LINT_COPILOT = "/missing/copilot";
+    await project(async (requests) => {
+      const { code, value, log } = await cli(["auto", "src", "--no-config", "--yes", "--json", "--model", "copilot:gpt-6-luna-decisions"]);
+      assert.equal(code, 3); assert.equal(value.status, "setup-required");
+      assert.match(log, /copilot login/); assert.doesNotMatch(log, /OPENROUTER_API_KEY|TYPESAFE_API_KEY/);
+      assert.deepEqual(requests, []);
+    });
+  } finally { if (previous === undefined) delete process.env.JEV_LINT_COPILOT; else process.env.JEV_LINT_COPILOT = previous; }
+});

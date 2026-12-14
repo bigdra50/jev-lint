@@ -86,6 +86,8 @@ const files = [
   "scan",
   "jev",
   "openrouter",
+  "copilot-runtime",
+  "copilot",
   "model",
   "cmd-model",
   "pipeline",
